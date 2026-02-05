@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nepal Voting </title>
+
+<style>
+body{
+ margin:0;
+ font-family:system-ui,sans-serif;
+ background:#84bfec;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ min-height:100vh;
+}
+
+body::before{
+ content:"";
+ position:fixed;
+ inset:0;
+ background:url("nepal-flag.jpg") center/550px no-repeat;
+ opacity:.30;
+ animation:wave 9s ease-in-out infinite;
+ pointer-events:none;
+ z-index:-1;
+}
+
+@keyframes wave{
+ 0%{transform:rotate(0)}
+ 50%{transform:rotate(1.5deg)}
+ 100%{transform:rotate(0)}
+}
+
+.hidden{display:none}
+
+.card{
+ background:rgba(248,251,253,.95);
+ padding:22px;
+ width:320px;
+ border-radius:18px;
+ box-shadow:0 12px 30px rgba(0,0,0,.15);
+ text-align:center;
+ opacity:.65;
+}
+
+button{
+ padding:14px 22px;
+ font-size:16px;
+ border:none;
+ border-radius:10px;
+ background:#1f7a3b;
+ color:#fff;
+ margin:10px;
+ cursor:pointer;
+}
+
+button:active{transform:scale(.97)}
+
+.profile{
+ width:140px;
+ border-radius:50%;
+}
+
+.ballot{
+ position:relative;
+ margin-top:15px;
+}
+
+.ballot img{
+ width:100%;
+ border-radius:8px;
+}
+
+#bellTarget{
+ position:absolute;
+ top:-4%;
+ left:50%;
+ width:55px;
+ height:55px;
+ pointer-events:none;
+}
+
+.stamp{
+ position:absolute;
+ font-size:45px;
+ color:darkgreen;
+ transform:rotate(-12deg);
+ animation:stampInk .9s ease-out;
+}
+
+@keyframes stampInk{
+ 0%{transform:translateY(-45px) scale(2) rotate(-25deg);opacity:0}
+ 100%{transform:translateY(0) scale(1) rotate(-12deg);opacity:.85}
+}
+
+.shake{animation:shake .4s}
+@keyframes shake{
+ 0%{transform:rotate(0)}
+ 25%{transform:rotate(6deg)}
+ 50%{transform:rotate(-6deg)}
+ 100%{transform:rotate(0)}
+}
+
+.lang-bar{
+ position:fixed;
+ bottom:70px;
+ width:100%;
+ display:flex;
+ justify-content:center;
+ gap:10px;
+}
+
+.lang-bar button{
+ background:#444;
+ font-size:13px;
+}
+
+.count{
+ margin-top:14px;
+ font-weight:bold;
+}
+/* 👤 WEBSITE CREDIT */
+.credit{
+ position:fixed;
+ bottom:20px;
+ width:100%;
+ text-align:center;
+ font-size:13px;
+ color:#0f0f0f;
+ opacity:0.99;
+ letter-spacing:0.4px;
+ z-index:10;
+}
+
+.credit span{
+ font-weight:600;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- PAGE 1 -->
+<div id="page1" class="card">
+ <h2 id="t1">Change Starts with Your Vote!</h2>
+ <button onclick="goVote()" id="t2">Proceed to Voting</button>
+</div>
+
+<!-- PAGE 2 -->
+<div id="page2" class="card hidden">
+ <h3>BALEN for PM</h3>
+ <img src="balen.jpg" class="profile">
+
+ <div class="ballot" id="bellIcon">
+  <img src="ballot.png">
+  <div id="bellTarget"></div>
+ </div>
+
+ <button onclick="vote()" id="t3">Vote</button>
+ <div class="count" id="count"></div>
+</div>
+
+<!-- LANGUAGE BAR -->
+<div class="lang-bar">
+ <button onclick="setLang('en')">English</button>
+ <button onclick="setLang('np')">नेपाली</button>
+</div>
+
+<!-- 🔥 FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+// 🔑 PASTE YOUR FIREBASE CONFIG HERE
+const firebaseConfig = {
+ apiKey: "AIzaSyDHTwWHfaSlIHsc43rZN8SsFaI-p826nr4",
+ authDomain: "nepal-voting-demo.firebaseapp.com",
+ databaseURL: "https://nepal-voting-demo-default-rtdb.firebaseio.com",
+ projectId: "nepal-voting-demo"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const voteRef = db.ref("votes/balen");
+
+// 🌐 LANGUAGE
+let lang="en";
+const txt={
+ en:{
+  t1:"Change Starts with Your Vote!",
+  t2:"Proceed to Voting",
+  t3:"Vote",
+  voted:"You have already voted.",
+  msg:"people want Balen as next PM"
+ },
+ np:{
+  t1:"परिवर्तन तपाईंको मतबाट सुरु हुन्छ!",
+  t2:"मतदानमा जानुहोस्",
+  t3:"मतदान गर्नुहोस्",
+  voted:"तपाईंले पहिले नै मतदान गरिसक्नुभएको छ।",
+  msg:"जना बालेनलाई प्रधानमन्त्री चाहन्छन्"
+ }
+};
+
+function setLang(l){
+ lang=l;
+ t1.innerText=txt[l].t1;
+ t2.innerText=txt[l].t2;
+ t3.innerText=txt[l].t3;
+}
+
+// PAGE SWITCH
+function goVote(){
+ page1.classList.add("hidden");
+ page2.classList.remove("hidden");
+}
+
+// VOTE
+function vote(){
+ if(localStorage.getItem("voted")){
+  alert(txt[lang].voted);
+  return;
+ }
+
+ if(navigator.vibrate) navigator.vibrate(200);
+
+ voteRef.transaction(v => (v || 0) + 1);
+ localStorage.setItem("voted","yes");
+
+ let s=document.createElement("div");
+ s.className="stamp";
+ s.innerText="卐";
+ bellTarget.appendChild(s);
+
+ bellIcon.classList.add("shake");
+ setTimeout(()=>bellIcon.classList.remove("shake"),400);
+
+ new Audio("bell.mp3").play().catch(()=>{});
+ setTimeout(()=>new Audio("slogan.mp3").play().catch(()=>{}),700);
+}
+
+
+// LIVE COUNT (ALL DEVICES)
+
+voteRef.on("value", snap=>{
+ const v = snap.val() || 0;
+ count.innerText =
+  lang === "en"
+   ? `${v}  people want Balen as next PM!`
+   : `${v}  जना बालेनलाई प्रधानमन्त्री चाहन्छन्!`;
+});
+
+
+</script>
+
+<!-- 👤 CREDIT -->
+<div class="credit">
+ Built for change — <span>© By Nabin Paudel</span>
+</div>
+
+</body>
+</html>
